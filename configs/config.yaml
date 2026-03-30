@@ -1,0 +1,64 @@
+# =============================================================================
+# configs/config.yaml
+# Base Hydra configuration for ai-table-reasoning.
+#
+# Override any key from the CLI:
+#   python scripts/train.py training.learning_rate=1e-5
+#
+# Run a hyperparameter sweep:
+#   python scripts/train.py --multirun \
+#       training.learning_rate=1e-5,5e-5 \
+#       training.batch_size=8,16
+# =============================================================================
+
+# @package _global_
+
+defaults:
+  - _self_
+
+# ── Hydra runtime settings ────────────────────────────────────────────────────
+hydra:
+  run:
+    dir: outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.num}
+
+# ── Model ─────────────────────────────────────────────────────────────────────
+model:
+  # Checkpoint for TapasForSequenceClassification.
+  # For domain adaptation, swap with "google/tapas-base-finetuned-tabfact".
+  name: "google/tapas-base"
+  num_labels: 3          # 0=Entailment, 1=Contradiction, 2=Neutral
+  dropout: 0.1
+
+# ── Data ──────────────────────────────────────────────────────────────────────
+data:
+  # Paths are relative to the Hydra run directory; use absolute if needed.
+  raw_dir: "${hydra:runtime.cwd}/data/raw"
+  processed_dir: "${hydra:runtime.cwd}/data/processed"
+  train_file: "train.json"
+  dev_file:   "dev.json"
+  test_file:  "test.json"
+  max_length: 512        # TAPAS max is 512
+  batch_size: 8
+  num_workers: 4
+
+# ── Training ──────────────────────────────────────────────────────────────────
+training:
+  seed: 42
+  learning_rate: 5.0e-5
+  weight_decay: 0.01
+  warmup_steps: 200
+  max_epochs: 10
+  patience: 4            # EarlyStopping patience
+  # PyTorch Lightning Trainer knobs
+  accelerator: "auto"    # "cpu" | "gpu" | "auto"
+  precision: "16-mixed"  # fp16 AMP; use "32-true" for debugging
+
+# ── Logging ───────────────────────────────────────────────────────────────────
+logging:
+  project: "table-nli"
+  experiment_name: "tapas-infotabs-baseline"
+  # Set use_wandb: false to fall back to CSVLogger
+  use_wandb: true

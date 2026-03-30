@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+*.egg
+.eggs/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Hydra outputs
+outputs/
+multirun/
+.hydra/
+
+# Data (large files — commit only .gitkeep)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/processed/tables/.gitkeep
+
+# Experiment artefacts
+*.ckpt
+*.pt
+wandb/
+lightning_logs/
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
