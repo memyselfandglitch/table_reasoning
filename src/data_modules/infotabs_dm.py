@@ -192,6 +192,7 @@ def _table_json_to_dataframe(raw: Dict[str, Any]) -> pd.DataFrame:
 def _load_entries(
     annotation_file: Path,
     tables_dir: Path,
+    max_examples: Optional[int] = None,
 ) -> List[InfoTabSEntry]:
     """Parse an InfoTabS annotation JSON file into a list of entries.
 
@@ -202,6 +203,8 @@ def _load_entries(
             ``table_id``, ``hypothesis``, and ``label``.
         tables_dir: Directory holding per-table JSON files named
             ``<table_id>.json``.
+        max_examples: Optional cap on loaded entries, useful for quick
+            sanity checks before full training runs.
 
     Returns:
         List of :class:`InfoTabSEntry` objects. Annotations whose
@@ -242,12 +245,15 @@ def _load_entries(
                 table_df=_table_json_to_dataframe(raw_table),
             )
         )
+        if max_examples is not None and len(entries) >= max_examples:
+            break
 
     log.info(
-        "Loaded %d entries from '%s' (skipped %d missing tables).",
+        "Loaded %d entries from '%s' (skipped %d missing tables, max_examples=%s).",
         len(entries),
         annotation_file.name,
         skipped,
+        max_examples,
     )
     return entries
 
@@ -314,15 +320,25 @@ class InfoTabSDataModule(pl.LightningDataModule):
         processed_dir = Path(self._data_cfg.processed_dir)
         tables_dir = processed_dir / "tables"
         max_length: int = self._data_cfg.max_length
+        train_subset_size = self._data_cfg.get("train_subset_size")
+        dev_subset_size = self._data_cfg.get("dev_subset_size")
 
         if stage in ("fit", None):
             self._train_ds = InfoTabSDataset(
-                _load_entries(processed_dir / self._data_cfg.train_file, tables_dir),
+                _load_entries(
+                    processed_dir / self._data_cfg.train_file,
+                    tables_dir,
+                    max_examples=train_subset_size,
+                ),
                 tokenizer,
                 max_length,
             )
             self._val_ds = InfoTabSDataset(
-                _load_entries(processed_dir / self._data_cfg.dev_file, tables_dir),
+                _load_entries(
+                    processed_dir / self._data_cfg.dev_file,
+                    tables_dir,
+                    max_examples=dev_subset_size,
+                ),
                 tokenizer,
                 max_length,
             )

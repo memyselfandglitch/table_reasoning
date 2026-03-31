@@ -12,13 +12,13 @@ Basic run (reads configs/config.yaml)::
 
 Override any config key from the CLI::
 
-    python scripts/train.py training.learning_rate=1e-5 training.batch_size=16
+    python scripts/train.py training.learning_rate=1e-5 data.batch_size=16
 
 Hyperparameter sweep (Hydra multi-run)::
 
     python scripts/train.py --multirun \\
         training.learning_rate=1e-5,5e-5 \\
-        training.batch_size=8,16
+        data.batch_size=8,16
 
 Outputs are written to ``outputs/<date>/<time>/`` by default (see Hydra
 ``run.dir`` in configs/config.yaml).
@@ -26,12 +26,19 @@ Outputs are written to ``outputs/<date>/<time>/`` by default (see Hydra
 from __future__ import annotations
 
 import logging
+import sys
+from pathlib import Path
 
 import hydra
 import pytorch_lightning as pl
 from omegaconf import DictConfig, OmegaConf
 from pytorch_lightning.callbacks import EarlyStopping, LearningRateMonitor, ModelCheckpoint
 from pytorch_lightning.loggers import CSVLogger, WandbLogger
+
+# Ensure `src` imports work when running this file directly.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.data_modules.infotabs_dm import InfoTabSDataModule
 from src.models.table_classifier import TableNLIClassifier
